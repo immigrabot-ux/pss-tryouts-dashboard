@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { TRYOUT_LOCATION, TRYOUT_TIME_LABEL } from "@/lib/tryout-config";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWhatsAppTemplate } from "@/lib/whatsapp";
+import { sendTryoutReminderEmail, type TryoutReminderKind } from "@/lib/email";
 import { logActivity } from "@/lib/activity";
 
 export const runtime = "nodejs";
@@ -61,7 +62,8 @@ export async function GET(req: NextRequest) {
     {
       date: today,
       template: "pss_reminder_today",
-      params: (l) => [l.parent_name, l.player_name, time, location],
+      // Template text: "Bring {{2}} to {{3}} at {{4}}" → place first, then time.
+      params: (l) => [l.parent_name, l.player_name, location, time],
     },
   ];
 
@@ -78,7 +80,9 @@ export async function GET(req: NextRequest) {
       .from("leads")
       .select("*")
       .eq("tryout_date", bucket.date)
-      .eq("whatsapp_confirmed", true);
+      // Everyone who opted in to WhatsApp on the form (they don't have to reply to the welcome first).
+      .eq("whatsapp_opt_in", true)
+      .or("hidden.is.null,hidden.eq.false");
 
     if (error) {
       console.error(
@@ -111,7 +115,32 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // Email reminders to every tryout sign-up: 1 week before and the day before.
+  const emailBuckets: { date: string; kind: TryoutReminderKind }[] = [
+    { date: addDays(today, 7), kind: "week" },
+    { date: t1, kind: "tomorrow" },
+  ];
+  const emailResults: { leadId: string; kind: string; ok: boolean; error?: string }[] = [];
+  for (const b of emailBuckets) {
+    const { data: leads } = await supabase
+      .from("leads")
+      .select("*")
+      .eq("tryout_date", b.date)
+      .not("parent_email", "is", null)
+      .or("hidden.is.null,hidden.eq.false");
+    for (const lead of leads || []) {
+      const kind = `tryout_reminder_email_${b.kind}`;
+      const { data: already } = await supabase.from("lead_activities").select("id").eq("lead_id", lead.id).eq("kind", kind).eq("success", true).limit(1);
+      if (already && already.length) continue;
+      const r = await sendTryoutReminderEmail(lead, b.kind);
+      await logActivity(lead.id, "email", kind, r.error || null, r.ok);
+      emailResults.push({ leadId: lead.id, kind: b.kind, ok: r.ok, error: r.error });
+    }
+  }
+
   const summary = {
+    emails_sent: emailResults.filter((r) => r.ok).length,
+    emails_failed: emailResults.filter((r) => !r.ok).length,
     ran_at: new Date().toISOString(),
     today,
     sent: results.filter((r) => r.ok).length,

@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWelcomeEmail } from "@/lib/email";
 import { sendWhatsAppTemplate, WELCOME_TEMPLATE_NAME } from "@/lib/whatsapp";
 import { logActivity } from "@/lib/activity";
+import { TRYOUT_LOCATION } from "@/lib/tryout-config";
 import { isAdminPassword, unauthorized } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -92,7 +93,7 @@ export async function POST(
       [
         lead.parent_name,
         lead.player_name,
-        process.env.TRYOUT_LOCATION || "Bliss Fields, Rehoboth MA",
+        TRYOUT_LOCATION,
       ]
     );
     await logActivity(

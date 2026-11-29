@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWhatsAppTemplate, REMINDER_TEMPLATE_NAME } from "@/lib/whatsapp";
 import { logActivity } from "@/lib/activity";
+import { TRYOUT_DAYS, TRYOUT_LOCATION } from "@/lib/tryout-config";
 import { isAdminPassword, unauthorized } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -41,10 +42,7 @@ export async function GET(req: NextRequest) {
 
   // Third parameter for pss_reminder template - tryout date/location info
   // Configurable via env var, falls back to generic message
-  const tryoutInfo =
-    process.env.REMINDER_TRYOUT_INFO ||
-    process.env.TRYOUT_DATE ||
-    "the upcoming tryout at Bliss Fields";
+  const tryoutInfo = `${TRYOUT_DAYS[0].displayDate}, ${TRYOUT_DAYS[0].displayTime} at ${TRYOUT_LOCATION}`;
 
   // Query all unconfirmed leads that have received welcome message and aren't dead
   const { data: leads, error } = await supabase

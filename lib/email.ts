@@ -108,6 +108,12 @@ async function logToCommandCenter(opts: { to?: unknown; subject?: unknown; text?
  * Generates two events in a single .ics file so the parent's calendar app
  * imports them as two distinct entries.
  */
+/** Child's name, or "" when unknown (Meta lead forms don't ask for it). */
+function kidName(lead: Lead): string {
+  const k = (lead.player_name || "").trim();
+  return k && k !== "(unknown)" ? k : "";
+}
+
 function buildTryoutICS(lead: Lead): Promise<string | null> {
   return new Promise((resolve) => {
     const days = daysForSelection(lead.tryout_day);
@@ -117,8 +123,8 @@ function buildTryoutICS(lead: Lead): Promise<string | null> {
       const durationMinutes = day.endMinute - day.startMinute;
 
       return {
-        title: `PSS ${day.label} — ${lead.player_name}`,
-        description: `Peace Soccer School ${day.label} for ${lead.player_name} (age ${lead.player_age}). ${day.displayTime}. Bring cleats or turf shoes, shin guards and water. See you there! — Coach Mina`,
+        title: `PSS ${day.label}${kidName(lead) ? ` — ${kidName(lead)}` : ""}`,
+        description: `Peace Soccer School ${day.label}${kidName(lead) ? ` for ${kidName(lead)}` : ""}. ${day.displayTime}. Bring cleats or turf shoes, shin guards and water. See you there! — Coach Mina`,
         location: TRYOUT_LOCATION,
         start: [year, month, dom, day.startHour, day.startMinute],
         // "local" → ics library emits the time as floating local time, so
@@ -311,6 +317,7 @@ export async function sendWelcomeEmail(lead: Lead): Promise<{ ok: boolean; error
       to: lead.parent_email,
       subject: "You're on the list for PSS Spring 2027 tryouts (Feb 13) ⚽",
       html: welcomeEmailHTML(lead),
+      ...(await icsAttachment(lead)),
     });
 
     console.log("[email] sent welcome to", lead.parent_email, info.messageId);
@@ -318,6 +325,64 @@ export async function sendWelcomeEmail(lead: Lead): Promise<{ ok: boolean; error
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[email] sendWelcomeEmail failed:", message);
+    return { ok: false, error: message };
+  }
+}
+
+async function icsAttachment(lead: Lead) {
+  const ics = await buildTryoutICS(lead).catch(() => null);
+  return ics ? { attachments: [{ filename: "PSS-tryouts-Feb-13.ics", content: ics, contentType: "text/calendar; charset=utf-8" }] } : {};
+}
+
+// ---------- Tryout reminder emails (1 week before, day before) ----------
+
+export type TryoutReminderKind = "week" | "tomorrow";
+
+export async function sendTryoutReminderEmail(lead: Lead, kind: TryoutReminderKind): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const kid = kidName(lead);
+    const who = escapeHTML(kid || "your player");
+    const first = escapeHTML((lead.parent_name || "").trim().split(/\s+/)[0] || "there");
+    const subject =
+      kind === "week"
+        ? `One week until PSS tryouts: Sat, Feb 13 at 7 PM ⚽`
+        : `Tomorrow: PSS tryouts at 7 PM, Teamworks Seekonk ⚽`;
+    const intro =
+      kind === "week"
+        ? `Just a heads-up: Spring 2027 tryouts are <strong>one week from today</strong>. We can't wait to see ${who} on the field.`
+        : `Tryouts are <strong>tomorrow night</strong>! Here's everything you need for ${who}.`;
+    const row = (t: string) => `<div style="font-size:15px;color:#d4d4d4;margin-bottom:6px;">${t}</div>`;
+    const html = `<!doctype html><html><body style="margin:0;padding:0;background:#0a0a0a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f5f5f5;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0a;padding:32px 16px;"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#111;border:1px solid #1f1f1f;border-radius:12px;overflow:hidden;">
+<tr><td style="background:linear-gradient(135deg,#1d4ed8 0%,#0b2f63 100%);padding:28px;">
+<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#bfdbfe;font-weight:600;">Peace Soccer School</div>
+<div style="font-size:24px;font-weight:700;color:#fff;margin-top:6px;">${kind === "week" ? "One week to tryouts" : "See you tomorrow!"} ⚽</div></td></tr>
+<tr><td style="padding:28px;">
+<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#e5e5e5;">Hi ${first},</p>
+<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#e5e5e5;">${intro}</p>
+<div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:10px;padding:18px 20px;margin:0 0 16px;">
+<div style="font-size:15px;color:#fff;margin-bottom:6px;">📅 ${TRYOUT_LINE}</div>
+${row(`📍 ${TRYOUT_PLACE}`)}
+${row("🕖 Please arrive 10–15 minutes early to check in.")}
+${row("👟 Turf shoes or molded cleats (no metal studs), shin guards, water bottle.")}
+</div>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#d4d4d4;"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(TRYOUT_PLACE.replace(/ \(.*\)/, ""))}" style="color:#60a5fa;font-weight:700;">Directions to Teamworks</a> · Bringing a brother or sister? They're welcome to try out too, just reply with their name and age.</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#d4d4d4;">Can't make it? Just reply so we know. Questions? Call or text (774) 250-2370.</p>
+<p style="margin:16px 0 0;font-size:15px;color:#e5e5e5;">Coach Mina<br/>Peace Soccer School</p>
+</td></tr></table></td></tr></table></body></html>`;
+    const transport = getTransport();
+    await transport.sendMail({
+      from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+      to: lead.parent_email,
+      subject,
+      html,
+      ...(kind === "week" ? await icsAttachment(lead) : {}),
+    });
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[email] sendTryoutReminderEmail failed:", message);
     return { ok: false, error: message };
   }
 }

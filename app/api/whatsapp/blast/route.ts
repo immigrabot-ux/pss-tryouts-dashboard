@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { logActivity } from "@/lib/activity";
+import { TRYOUT_LOCATION, TRYOUT_TIME_LABEL } from "@/lib/tryout-config";
 import { isAdminPassword, unauthorized } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -43,8 +44,8 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const location = process.env.TRYOUT_LOCATION || "Bliss Fields, Rehoboth MA";
-  const time = process.env.TRYOUT_TIME || "09:00";
+  const location = TRYOUT_LOCATION;
+  const time = TRYOUT_TIME_LABEL;
 
   // Build template params per template type.
   function paramsFor(lead: any): string[] {
