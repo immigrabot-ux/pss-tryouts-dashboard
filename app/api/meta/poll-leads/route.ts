@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWelcomeEmail, sendAdminNotification } from "@/lib/email";
 import { notifyNewLead, metaSmsConsent, META_LEAD_FIELDS } from "@/lib/commandCenter";
 import { sendWhatsAppTemplate, WELCOME_TEMPLATE_NAME } from "@/lib/whatsapp";
+import { TRYOUT_ANCHOR_DATE } from "@/lib/tryout-config";
 import { logActivity } from "@/lib/activity";
 import {
   claimWelcomeEmail,
@@ -303,7 +304,9 @@ export async function GET(req: NextRequest) {
         whatsapp_opt_in: true,
         whatsapp_confirmed: false,
         status: "new",
-        tryout_date: "2026-07-25",
+        // Every PSS lead ad from Dec 2026 on is for Spring 2027 tryouts, so they get the tryout reminders.
+        tryout_date: TRYOUT_ANCHOR_DATE,
+        interest: "spring",
         tryout_day: "both",
         source: "meta_lead_ad",
         meta_leadgen_id: leadgenId,
