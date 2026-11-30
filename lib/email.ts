@@ -7,6 +7,9 @@ import {
   TRYOUT_LOCATION,
   daysForSelection,
   selectionLabel,
+  slotByKey,
+  slotForAge,
+  slotLine,
 } from "./tryout-config";
 
 const FROM_NAME = "Peace Soccer School";
@@ -117,16 +120,20 @@ function kidName(lead: Lead): string {
 function buildTryoutICS(lead: Lead): Promise<string | null> {
   return new Promise((resolve) => {
     const days = daysForSelection(lead.tryout_day);
+    const slot = slotByKey((lead as any).tryout_slot) ?? slotForAge(lead.player_age);
     const events: EventAttributes[] = days.map((day, idx) => {
       const [year, month, dom] = day.date.split("-").map((n) => parseInt(n, 10));
-      const durationHours = day.endHour - day.startHour;
-      const durationMinutes = day.endMinute - day.startMinute;
+      // The child's check-in slot (40 min) when we know their age, else the whole night.
+      const sh = slot ? slot.start[0] : day.startHour, sm = slot ? slot.start[1] : day.startMinute;
+      const total = slot ? (slot.end[0] * 60 + slot.end[1]) - (sh * 60 + sm) : (day.endHour * 60 + day.endMinute) - (day.startHour * 60 + day.startMinute);
+      const durationHours = Math.floor(total / 60);
+      const durationMinutes = total % 60;
 
       return {
         title: `PSS ${day.label}${kidName(lead) ? ` — ${kidName(lead)}` : ""}`,
-        description: `Peace Soccer School ${day.label}${kidName(lead) ? ` for ${kidName(lead)}` : ""}. ${day.displayTime}. Bring cleats or turf shoes, shin guards and water. See you there! — Coach Mina`,
+        description: `Peace Soccer School ${day.label}${kidName(lead) ? ` for ${kidName(lead)}` : ""}. Check-in: ${slotLine(lead as any)}. Please arrive 10 minutes early. Bring cleats or turf shoes, shin guards and water. See you there! — Coach Mina`,
         location: TRYOUT_LOCATION,
-        start: [year, month, dom, day.startHour, day.startMinute],
+        start: [year, month, dom, sh, sm],
         // "local" → ics library emits the time as floating local time, so
         // viewers see "10am" regardless of Vercel's UTC server timezone.
         startInputType: "local",
@@ -166,7 +173,9 @@ function buildTryoutICS(lead: Lead): Promise<string | null> {
  * Welcome email for anyone who joins the list (website forms or Meta lead ads).
  * Winter is full, so this is about Spring 2027: tryouts on Feb 13 and the 2027 prices.
  */
-const TRYOUT_LINE = "Saturday, February 13, 2027 · 7–9 PM";
+const TRYOUT_DATE_WORDS = "Saturday, February 13, 2027";
+/** Date + this child's check-in time ("7:40–8:20 PM (ages 9–10)"). */
+const tryoutLine = (lead: Lead) => `${TRYOUT_DATE_WORDS} · ${slotLine(lead as any)}`;
 const TRYOUT_PLACE = "Teamworks, 1314 Fall River Ave, Seekonk (indoor turf)";
 const TRYOUTS_URL = "https://www.peacesoccerschool.com/tryouts";
 const PRICING_URL = "https://www.peacesoccerschool.com/pricing";
@@ -197,9 +206,9 @@ function welcomeEmailHTML(lead: Lead): string {
                 </p>
                 <div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:10px;padding:18px 20px;margin:0 0 12px;">
                   <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#60a5fa;font-weight:700;margin-bottom:8px;">Spring 2027 tryouts</div>
-                  <div style="font-size:15px;color:#fff;margin-bottom:6px;">📅 ${TRYOUT_LINE}</div>
+                  <div style="font-size:15px;color:#fff;margin-bottom:6px;">📅 ${tryoutLine(lead)}</div>
                   ${row(`📍 ${TRYOUT_PLACE}`)}
-                  ${row("👟 Bring cleats or turf shoes, shin guards and water. Every age (5–13) and level is welcome.")}
+                  ${row("👟 Bring cleats or turf shoes, shin guards and water. Every age (5–14) and level is welcome. Tryouts run in 3 groups by age (7:00, 7:40, 8:20), so you only need to come for your child's time.")}
                 </div>
                 <div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:10px;padding:18px 20px;margin:0 0 12px;">
                   <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#60a5fa;font-weight:700;margin-bottom:8px;">2027 prices</div>
@@ -282,6 +291,8 @@ export async function sendAdminNotification(
         <tr><td style="padding:6px 0;color:#a3a3a3;">Interested in</td><td style="padding:6px 0;color:#fff;">${escapeHTML(({ winter: "Winter indoor", spring: "Spring 2027", both: "Winter + Spring" } as Record<string, string>)[String(lead.interest || "")] || "not asked")}</td></tr>
         <tr><td style="padding:6px 0;color:#a3a3a3;">Source</td><td style="padding:6px 0;color:#fff;">${escapeHTML(String((lead as any).source ?? "website"))}</td></tr>
         <tr><td style="padding:6px 0;color:#a3a3a3;">WhatsApp</td><td style="padding:6px 0;color:#fff;">${lead.whatsapp_opt_in ? "✓ opted in" : "not opted in"}</td></tr>
+        <tr><td style="padding:6px 0;color:#a3a3a3;">Tryout time</td><td style="padding:6px 0;color:#fff;">${escapeHTML(slotLine(lead as any))}</td></tr>
+        ${(lead as any).referred_by ? `<tr><td style="padding:6px 0;color:#a3a3a3;">Referred by</td><td style="padding:6px 0;color:#fbbf24;font-weight:700;">${escapeHTML(String((lead as any).referred_by))} ($50 credit if they register)</td></tr>` : ""}
       </table>
       <div style="margin-top:20px;">
         <a href="${dashUrl}" style="display:inline-block;background:#DC2626;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">View in dashboard →</a>
@@ -362,7 +373,7 @@ export async function sendTryoutReminderEmail(lead: Lead, kind: TryoutReminderKi
 <p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#e5e5e5;">Hi ${first},</p>
 <p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#e5e5e5;">${intro}</p>
 <div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:10px;padding:18px 20px;margin:0 0 16px;">
-<div style="font-size:15px;color:#fff;margin-bottom:6px;">📅 ${TRYOUT_LINE}</div>
+<div style="font-size:15px;color:#fff;margin-bottom:6px;">📅 ${tryoutLine(lead)}</div>
 ${row(`📍 ${TRYOUT_PLACE}`)}
 ${row("🕖 Please arrive 10–15 minutes early to check in.")}
 ${row("👟 Turf shoes or molded cleats (no metal studs), shin guards, water bottle.")}

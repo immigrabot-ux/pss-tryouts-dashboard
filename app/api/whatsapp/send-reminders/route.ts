@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { TRYOUT_LOCATION, TRYOUT_TIME_LABEL } from "@/lib/tryout-config";
+import { TRYOUT_LOCATION, TRYOUT_TIME_LABEL, slotByKey, slotForAge } from "@/lib/tryout-config";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { sendTryoutReminderEmail, type TryoutReminderKind } from "@/lib/email";
@@ -42,7 +42,8 @@ export async function GET(req: NextRequest) {
 
   const supabase = getSupabaseAdmin();
   const location = TRYOUT_LOCATION;
-  const time = TRYOUT_TIME_LABEL;
+  // Each child's check-in time by age group (falls back to 7:00 PM when the age is unknown).
+  const time = (l: any) => (slotByKey(l.tryout_slot) ?? slotForAge(l.player_age))?.short ?? TRYOUT_TIME_LABEL;
 
   const today = todayISO();
   const t1 = addDays(today, 1);
@@ -57,13 +58,13 @@ export async function GET(req: NextRequest) {
     {
       date: t1,
       template: "pss_reminder_1day",
-      params: (l) => [l.parent_name, l.player_name, time, location],
+      params: (l) => [l.parent_name, l.player_name, time(l), location],
     },
     {
       date: today,
       template: "pss_reminder_today",
       // Template text: "Bring {{2}} to {{3}} at {{4}}" → place first, then time.
-      params: (l) => [l.parent_name, l.player_name, location, time],
+      params: (l) => [l.parent_name, l.player_name, location, time(l)],
     },
   ];
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { TRYOUT_ANCHOR_DATE } from "@/lib/tryout-config";
+import { TRYOUT_ANCHOR_DATE, slotForAge } from "@/lib/tryout-config";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWelcomeEmail, sendAdminNotification } from "@/lib/email";
 import { notifyNewLead } from "@/lib/commandCenter";
@@ -145,6 +145,10 @@ export async function POST(req: NextRequest) {
     source,
   };
   if (age_group) insertRow.age_group = age_group;
+  // Tryout night check-in time by age, and who referred them ($50 referral credit).
+  if (body.tryout_signup === true) insertRow.tryout_slot = slotForAge(player_age)?.key ?? null;
+  const referred_by = str(body.referred_by).slice(0, 120);
+  if (referred_by) insertRow.referred_by = referred_by;
   // What the family wants: "winter" | "spring" | "both" (from the website interest list).
   const interest = str(body.interest).toLowerCase();
   if (["winter", "spring", "both"].includes(interest)) insertRow.interest = interest;

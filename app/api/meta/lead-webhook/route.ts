@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWelcomeEmail, sendAdminNotification } from "@/lib/email";
 import { notifyNewLead, metaSmsConsent, META_LEAD_FIELDS } from "@/lib/commandCenter";
 import { sendWhatsAppTemplate, WELCOME_TEMPLATE_NAME } from "@/lib/whatsapp";
-import { TRYOUT_ANCHOR_DATE } from "@/lib/tryout-config";
+import { TRYOUT_ANCHOR_DATE, slotForAge } from "@/lib/tryout-config";
 import { logActivity } from "@/lib/activity";
 import {
   claimWelcomeEmail,
@@ -233,6 +233,7 @@ async function processOneLead({
     status: "new",
     // Every PSS lead ad from Dec 2026 on is for Spring 2027 tryouts, so they get the tryout reminders.
     tryout_date: TRYOUT_ANCHOR_DATE,
+    tryout_slot: slotForAge(player_age)?.key ?? null,
     interest: "spring",
     tryout_day: "both",                   // default — Meta forms don't usually capture this
   };
