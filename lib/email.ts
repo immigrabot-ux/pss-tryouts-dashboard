@@ -244,7 +244,7 @@ function welcomeEmailHTML(lead: Lead): string {
 </html>`;
 }
 
-function escapeHTML(s: string): string {
+export function escapeHTML(s: string): string {
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
