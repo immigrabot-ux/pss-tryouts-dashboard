@@ -35,7 +35,7 @@ THIS CONVERSATION: WhatsApp.
 ${lastOlder ? `- Earlier history: this parent last messaged us on ${lastOlder}. That older conversation is NOT shown and may mention events that are now over. Treat this as a fresh conversation.` : ""}
 - If they originally signed up for something that is now over (like the July 2026 Fall tryouts), only mention it if it helps, kindly, and point them to what's next.
 - Never apologize for or "correct" earlier messages unless the parent brings them up.
-- If our last message was the Winter registration announcement, they are probably replying to it: help them pick Winter and register, answer questions, and keep it short.
+- Winter has already started. If they ask what's next or when to register, point them to the free Spring tryouts on Feb 13. Only discuss Winter if they ask about Winter by name.
 - Plain text only: this is a WhatsApp message, no markdown.
 
 Reply with only the message text.`;

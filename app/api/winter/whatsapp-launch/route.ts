@@ -51,7 +51,8 @@ export async function GET(req: NextRequest) {
   if (!isCron && !isVercelCron && !isAdmin) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const dryRun = req.nextUrl.searchParams.get("dry_run") === "1";
-  if (process.env.WINTER_WA_LAUNCH_OFF === "true" && !dryRun) return NextResponse.json({ off: true });
+  // Winter is underway (Nov 30 2026): this launch is retired. Kept only for dry runs.
+  if (!dryRun) return NextResponse.json({ off: true, reason: "winter launch retired" });
 
   const hour = etHour();
   if (!dryRun && (hour < 10 || hour >= 19)) return NextResponse.json({ waiting: "outside 10am-7pm ET", hour });

@@ -17,10 +17,6 @@
       "schedule": "*/15 * * * *"
     },
     {
-      "path": "/api/winter/whatsapp-launch",
-      "schedule": "*/15 * * * *"
-    },
-    {
       "path": "/api/campaign/send",
       "schedule": "*/5 * * * *"
     },
