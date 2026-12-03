@@ -121,7 +121,7 @@ async function handleInbound(fromDigits: string, text: string) {
     if (process.env.AI_AUTO_REPLY_ENABLED === "true") {
       await sendWhatsAppText(
         fromDigits,
-        "Hi! Thanks for reaching out to Peace Soccer School ⚽ Winter indoor registration is open: peacesoccerschool.com/register/winter-2026. What's your child's name and age? Coach Mina will take a look."
+        "Hi! Jennifer from Peace Soccer School here ⚽ Our free Spring tryouts are Saturday, Feb 13, 7–9 PM at Teamworks in Seekonk. You can sign up at peacesoccerschool.com/tryouts. How old is your child?"
       );
     }
     return;
@@ -193,6 +193,25 @@ async function handleInbound(fromDigits: string, text: string) {
     sent.ok ? ai.reply : `${ai.reply}\n\n[send error: ${sent.error}]`,
     sent.ok
   );
+
+  // Handed off to Coach Mina? Text his phone with the details (through the Command Center).
+  if (isHandoff(ai.reply)) {
+    const child = lead.player_name && lead.player_name !== "(unknown)" ? `${lead.player_name}${lead.player_age ? ` (${lead.player_age})` : ""}` : lead.player_age ? `age ${lead.player_age}` : null;
+    try {
+      await fetch("https://pss-command-center.vercel.app/api/notify/handoff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-log-key": process.env.MESSAGE_LOG_SECRET || "" },
+        body: JSON.stringify({ name: lead.parent_name, phone: lead.parent_phone, child, asked: text, channel: "WhatsApp" }),
+      });
+      await logActivity(lead.id, "whatsapp", "handoff_alert", "Texted Coach Mina", true);
+    } catch (e) {
+      await logActivity(lead.id, "whatsapp", "handoff_alert", String(e), false);
+    }
+  }
+}
+
+function isHandoff(reply: string) {
+  return /coach mina (will|can) (give you a call|call|text|reach out|get back)|call or text you|te llamar[aá] o te escribir[aá]/i.test(reply);
 }
 
 
