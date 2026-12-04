@@ -31,10 +31,6 @@
     {
       "path": "/api/feedback/notify",
       "schedule": "*/10 * * * *"
-    },
-    {
-      "path": "/api/whatsapp/templates/spring",
-      "schedule": "*/30 * * * *"
     }
   ]
 }
