@@ -21,13 +21,15 @@ export async function GET(req: NextRequest) {
 
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const waba = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
+  if (!token || !waba) { console.log("[spring-template] missing WhatsApp credentials"); }
   if (!token || !waba) return NextResponse.json({ error: "missing WhatsApp credentials" }, { status: 500 });
 
   const list = await fetch(`https://graph.facebook.com/v18.0/${waba}/message_templates?name=${NAME}&fields=name,status,language`, {
     headers: { Authorization: `Bearer ${token}` },
   }).then((r) => r.json()).catch(() => null);
   const existing = (list?.data || []).find((t: any) => t.name === NAME);
-  if (existing) return NextResponse.json({ exists: true, status: existing.status });
+  if (existing) { console.log("[spring-template] exists, status", existing.status); return NextResponse.json({ exists: true, status: existing.status }); }
+  if (list?.error) console.log("[spring-template] list error", JSON.stringify(list.error));
 
   const res = await fetch(`https://graph.facebook.com/v18.0/${waba}/message_templates`, {
     method: "POST",
