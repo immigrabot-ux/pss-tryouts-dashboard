@@ -208,7 +208,7 @@ function welcomeEmailHTML(lead: Lead): string {
                   <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#60a5fa;font-weight:700;margin-bottom:8px;">Spring 2027 tryouts</div>
                   <div style="font-size:15px;color:#fff;margin-bottom:6px;">📅 ${tryoutLine(lead)}</div>
                   ${row(`📍 ${TRYOUT_PLACE}`)}
-                  ${row("👟 Bring cleats or turf shoes, shin guards and water. Every age (5–14) and level is welcome. Tryouts run in 3 groups by age (7:00, 7:40, 8:20), so you only need to come for your child's time.")}
+                  ${row("👟 Bring cleats or turf shoes, shin guards and water. Every age (6–15) and level is welcome. Tryouts run in 3 groups by age (7:00, 7:40, 8:20), so you only need to come for your child's time.")}
                 </div>
                 <div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:10px;padding:18px 20px;margin:0 0 12px;">
                   <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#60a5fa;font-weight:700;margin-bottom:8px;">2027 prices</div>

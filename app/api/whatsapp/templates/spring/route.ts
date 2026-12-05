@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  */
 const NAME = "pss_spring_tryouts_v1";
 const BODY =
-  "Hi {{1}}! Jennifer from Peace Soccer School here ⚽ Our Spring 2027 tryouts are Saturday, Feb 13, 7–9 PM at Teamworks in Seekonk. They're free, ages 5–14, every level welcome. Sign up here: peacesoccerschool.com/tryouts\n\nReply STOP to opt out.";
+  "Hi {{1}}! Jennifer from Peace Soccer School here ⚽ Our Spring 2027 tryouts are Saturday, Feb 13, 7–9 PM at Teamworks in Seekonk. They're free, ages 6–15, every level welcome. Sign up here: peacesoccerschool.com/tryouts\n\nReply STOP to opt out.";
 
 export async function GET(req: NextRequest) {
   const auth = req.headers.get("authorization") || "";

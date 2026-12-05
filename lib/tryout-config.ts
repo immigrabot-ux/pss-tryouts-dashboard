@@ -82,9 +82,9 @@ export type TryoutSlot = {
 };
 
 export const TRYOUT_SLOTS: TryoutSlot[] = [
-  { key: "a", ages: "ages 5–8", minAge: 0, maxAge: 8, start: [19, 0], end: [19, 40], display: "7:00–7:40 PM", short: "7:00 PM" },
+  { key: "a", ages: "ages 6–8", minAge: 0, maxAge: 8, start: [19, 0], end: [19, 40], display: "7:00–7:40 PM", short: "7:00 PM" },
   { key: "b", ages: "ages 9–10", minAge: 9, maxAge: 10, start: [19, 40], end: [20, 20], display: "7:40–8:20 PM", short: "7:40 PM" },
-  { key: "c", ages: "ages 11–14", minAge: 11, maxAge: 99, start: [20, 20], end: [21, 0], display: "8:20–9:00 PM", short: "8:20 PM" },
+  { key: "c", ages: "ages 11–15", minAge: 11, maxAge: 99, start: [20, 20], end: [21, 0], display: "8:20–9:00 PM", short: "8:20 PM" },
 ];
 
 /** The slot for a child's age, or null when the age is unknown (0 / blank). */
