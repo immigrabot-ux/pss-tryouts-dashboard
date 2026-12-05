@@ -97,13 +97,14 @@ async function compute(source: string, week: string): Promise<number | null> {
       return error ? null : count ?? 0;
     }
     case "winter_paid": {
-      const { data, error } = await db
-        .from("registration_invoices")
-        .select("registration_id")
-        .ilike("program_id", "winter%")
-        .eq("status", "paid");
-      if (error) return null;
-      return new Set((data || []).map((r) => r.registration_id)).size;
+      // Paid Winter players: paid, not on the waitlist, not a duplicate sign-up.
+      const { count, error } = await db
+        .from("winter_2026_registrations")
+        .select("id", { count: "exact", head: true })
+        .eq("payment_status", "paid")
+        .or("waitlisted.is.null,waitlisted.eq.false")
+        .is("duplicate_of", null);
+      return error ? null : count ?? 0;
     }
     case "money_owed": {
       const { data, error } = await db

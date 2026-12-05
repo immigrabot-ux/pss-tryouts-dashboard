@@ -5,6 +5,6 @@ export const AUTO_SOURCES: Record<string, { label: string; from: string; snapsho
   tryout_signups_week: { label: "Spring tryout sign-ups this week", from: "Tryouts system" },
   tryout_signups_total: { label: "Spring tryout sign-ups, total", from: "Tryouts system" },
   spring_registrations: { label: "Spring 2027 online registrations, total", from: "Website registrations" },
-  winter_paid: { label: "Winter families paid", from: "QuickBooks invoices", snapshot: true },
+  winter_paid: { label: "Winter players paid", from: "Winter registrations", snapshot: true },
   money_owed: { label: "Money owed on open invoices ($)", from: "QuickBooks invoices", snapshot: true, money: true },
 };

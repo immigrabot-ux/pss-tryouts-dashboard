@@ -248,3 +248,10 @@ div.gp-dragrow > .gp-todo { flex: 1; min-width: 0; }
   .gp-av.av-michael { background: #163627; color: #7fd9a8; }
   .gp-av.av-both { background: #2e2240; color: #c9b0ea; }
 }
+
+.gp-seasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.gp-seasons .season { border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px 8px 12px; position: relative; }
+.gp-seasons .season .gp-icon { position: absolute; top: 4px; right: 4px; }
+.gp-seasons .lab { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding-left: 0; width: calc(100% - 30px); }
+.gp-seasons .n, .gp-seasons input.n { font: 700 32px var(--display); padding-left: 0; }
+.gp-seasons .n .src { font: 400 11px var(--body); }
